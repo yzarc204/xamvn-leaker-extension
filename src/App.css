@@ -1,0 +1,1083 @@
+body {
+  margin: 0;
+  padding: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen", "Ubuntu", "Cantarell", "Fira Sans",
+    "Droid Sans", "Helvetica Neue", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+/* Media card wrapper with 1:1 aspect ratio */
+.media-card-wrapper {
+  position: relative;
+  width: 100%;
+  padding-bottom: 100%; /* 1:1 Aspect Ratio */
+  overflow: hidden;
+  background-color: #f0f0f0;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Selected media card visual feedback */
+.ant-card.media-card-selected {
+  transform: scale(0.95);
+  box-shadow:
+    0 0 0 3px #1890ff,
+    0 4px 12px rgba(24, 144, 255, 0.3) !important;
+}
+
+.ant-card.media-card-selected .media-card-wrapper::after {
+  content: "✓";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 60px;
+  color: #1890ff;
+  opacity: 0.15;
+  pointer-events: none;
+  z-index: 5;
+  font-weight: bold;
+}
+
+.media-card-wrapper img,
+.media-card-wrapper video,
+.media-card-wrapper .ant-image {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.3s ease;
+}
+
+.media-card-wrapper .ant-image img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.media-card-wrapper:hover img,
+.media-card-wrapper:hover video {
+  transform: scale(1.05);
+}
+
+/* Loading overlay for media */
+.media-loading-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.9);
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* Overlay that appears on hover */
+.media-card-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  cursor: pointer;
+}
+
+.media-card-wrapper:hover .media-card-overlay {
+  opacity: 1;
+}
+
+/* Download button in overlay */
+.overlay-download-btn {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+  min-height: 44px;
+  background: rgba(0, 0, 0, 0.9) !important;
+  border: none !important;
+  border-radius: 0 !important;
+  border-bottom-left-radius: 8px !important;
+  border-bottom-right-radius: 8px !important;
+  color: white !important;
+  font-weight: 500;
+  touch-action: manipulation;
+  transition: all 0.3s ease;
+}
+
+.overlay-download-btn:hover {
+  background: rgba(0, 0, 0, 1) !important;
+  transform: none !important;
+}
+
+/* Touch device support */
+@media (hover: none) and (pointer: coarse) {
+  /* Show overlay on tap/touch */
+  .media-card-wrapper.touched .media-card-overlay {
+    opacity: 1;
+  }
+
+  /* Larger touch targets for download button */
+  .overlay-download-btn {
+    min-height: 48px;
+    font-size: 14px;
+    padding: 12px 16px;
+  }
+}
+
+/* Center icon in overlay */
+.overlay-center-icon {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 48px;
+  color: white;
+  opacity: 0.9;
+  pointer-events: none;
+  transition: all 0.3s ease;
+}
+
+.media-card-overlay:hover .overlay-center-icon {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1.1);
+}
+
+/* Checkbox in media card */
+.media-checkbox {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 10;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  padding: 4px;
+}
+
+.media-card-wrapper:hover .media-checkbox,
+.media-checkbox.ant-checkbox-wrapper-checked {
+  opacity: 1;
+}
+
+.media-checkbox .ant-checkbox {
+  /* Increase touch target */
+  padding: 8px;
+  margin: -8px;
+}
+
+.media-checkbox .ant-checkbox-inner {
+  width: 20px;
+  height: 20px;
+  background-color: rgba(255, 255, 255, 0.9);
+  border: 2px solid #1890ff;
+}
+
+.media-checkbox.ant-checkbox-wrapper-checked .ant-checkbox-inner {
+  background-color: #1890ff;
+}
+
+/* Selection Toolbar - Sticky */
+.selection-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: #fff;
+  padding: 16px;
+  margin: -20px -20px 20px -20px;
+  border-bottom: 1px solid #f0f0f0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+/* Ensure all toolbar children use border-box */
+.selection-toolbar * {
+  box-sizing: border-box;
+}
+
+.selection-toolbar-left,
+.selection-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* Synchronized button sizes on toolbar */
+.selection-toolbar .ant-btn-lg {
+  min-width: 140px;
+  height: 40px !important;
+  line-height: 38px !important; /* Account for border */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 20px;
+  font-weight: 500;
+  gap: 8px;
+  box-sizing: border-box;
+}
+
+.selection-toolbar .ant-btn-lg .anticon {
+  font-size: 18px;
+  margin: 0 !important; /* Override Ant Design default margins */
+}
+
+.selection-toolbar .ant-btn-lg.ant-btn-icon-only {
+  min-width: 40px;
+  width: 40px;
+  padding: 0;
+}
+
+/* Ensure consistent spacing between icon and text */
+.selection-toolbar .ant-btn-lg > span:not(.anticon) {
+  margin-left: 0 !important;
+}
+
+.selection-count {
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  background: #e6f7ff;
+  border-radius: 4px;
+  border: 1px solid #91d5ff;
+  height: 40px;
+  box-sizing: border-box;
+}
+
+.clear-selection-btn {
+  border-color: #ff4d4f;
+  color: #ff4d4f;
+}
+
+.clear-selection-btn:hover {
+  background: #ff4d4f;
+  color: white;
+  border-color: #ff4d4f;
+}
+
+.download-selected-btn {
+  animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(24, 144, 255, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(24, 144, 255, 0);
+  }
+}
+
+/* ZIP Toggle */
+.zip-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  background: #f0f2f5;
+  border-radius: 4px;
+  border: 1px solid #d9d9d9;
+  height: 40px;
+  box-sizing: border-box;
+}
+
+.zip-icon {
+  font-size: 16px;
+  color: #1890ff;
+}
+
+.zip-toggle .ant-switch {
+  margin: 0;
+}
+
+/* Mobile actions section - below media card */
+.media-card-mobile-actions {
+  display: none; /* Hidden by default on desktop */
+}
+
+/* Small mobile (< 576px) */
+@media (max-width: 575px) {
+  /* Selection toolbar mobile adjustments */
+  .selection-toolbar {
+    padding: 10px;
+    margin: -20px -20px 12px -20px;
+    gap: 8px;
+  }
+
+  .selection-toolbar-left,
+  .selection-toolbar-right {
+    width: 100%;
+    justify-content: flex-start;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .selection-count {
+    padding: 6px 10px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  /* Hide text on very small screens, keep icons */
+  .btn-text-mobile {
+    display: none;
+  }
+
+  /* Icon-only buttons on small screens */
+  .selection-toolbar .ant-btn-lg {
+    min-width: 44px !important;
+    width: 44px !important;
+    height: 44px !important;
+    line-height: 42px !important;
+    padding: 0 !important;
+  }
+
+  .selection-toolbar .ant-btn-lg .anticon {
+    font-size: 18px;
+  }
+
+  .selection-count {
+    height: 44px !important;
+    padding: 0 10px;
+  }
+
+  /* ZIP toggle on mobile - compact version */
+  .zip-toggle {
+    padding: 0 6px !important;
+    gap: 4px;
+    height: 44px !important;
+  }
+
+  .zip-icon {
+    font-size: 14px;
+  }
+
+  /* Hide overlay checkbox and download button on mobile */
+  .media-checkbox-desktop {
+    display: none;
+  }
+
+  .overlay-download-btn {
+    display: none;
+  }
+
+  /* Show mobile actions section */
+  .media-card-mobile-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px;
+    gap: 8px;
+    border-top: 1px solid #f0f0f0;
+  }
+
+  .media-card-mobile-actions .ant-checkbox-wrapper {
+    flex-shrink: 0;
+  }
+
+  .media-card-mobile-actions .ant-checkbox-inner {
+    width: 22px;
+    height: 22px;
+  }
+
+  .media-card-mobile-actions button {
+    flex: 1;
+    min-height: 36px;
+    font-size: 13px;
+    padding: 4px 12px;
+  }
+
+  /* Overlay icon smaller on mobile */
+  .overlay-center-icon {
+    font-size: 36px;
+  }
+
+  /* Content padding */
+  .ant-layout-content {
+    padding: 12px !important;
+  }
+
+  /* Header adjustments */
+  .ant-layout-header {
+    padding: 0 12px !important;
+    height: auto !important;
+    min-height: 56px;
+  }
+
+  .ant-layout-header > div {
+    padding: 8px 0;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .ant-layout-header h3 {
+    font-size: 16px !important;
+    margin: 0 !important;
+  }
+
+  .ant-layout-header .ant-space {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .ant-layout-header .ant-btn {
+    font-size: 13px;
+    height: 36px;
+    padding: 4px 12px;
+  }
+
+  /* Statistics cards */
+  .ant-statistic-title {
+    font-size: 11px;
+  }
+
+  .ant-statistic-content {
+    font-size: 16px;
+  }
+
+  .ant-card-body {
+    padding: 16px !important;
+  }
+
+  /* Tabs */
+  .ant-tabs-tab {
+    padding: 6px 10px !important;
+    font-size: 12px;
+  }
+
+  /* Grid spacing */
+  .ant-row {
+    row-gap: 10px !important;
+  }
+
+  /* Media grid - 2 columns on small mobile */
+  .ant-col-xs-12 {
+    max-width: 50% !important;
+  }
+}
+
+/* Medium mobile (576px - 768px) */
+@media (min-width: 576px) and (max-width: 768px) {
+  .selection-toolbar {
+    padding: 12px;
+    gap: 10px;
+  }
+
+  .selection-toolbar-left,
+  .selection-toolbar-right {
+    gap: 10px;
+  }
+
+  /* Show text but keep buttons compact */
+  .selection-toolbar .ant-btn-lg {
+    min-width: 100px !important;
+    width: auto !important;
+    height: 44px !important;
+    line-height: 42px !important;
+    padding: 0 16px !important;
+    font-size: 13px;
+  }
+
+  .selection-toolbar .ant-btn-lg .anticon {
+    font-size: 16px;
+  }
+
+  .selection-count {
+    height: 44px !important;
+    padding: 0 14px;
+    font-size: 13px;
+  }
+
+  .zip-toggle {
+    height: 44px !important;
+    padding: 0 10px !important;
+    gap: 6px;
+  }
+
+  /* Content padding */
+  .ant-layout-content {
+    padding: 16px !important;
+  }
+
+  /* Header */
+  .ant-layout-header {
+    padding: 0 16px !important;
+  }
+
+  .ant-layout-header h3 {
+    font-size: 18px !important;
+  }
+
+  .ant-layout-header .ant-btn {
+    font-size: 14px;
+  }
+}
+
+/* Tablet - show button text with proper sizing (769px - 991px) */
+@media (min-width: 769px) and (max-width: 991px) {
+  .btn-text-mobile {
+    display: inline !important;
+  }
+
+  /* Tablet button sizes */
+  .selection-toolbar {
+    padding: 14px 16px;
+    gap: 12px;
+  }
+
+  .selection-toolbar .ant-btn-lg {
+    min-width: 120px !important;
+    width: auto !important;
+    height: 40px !important;
+    line-height: 38px !important;
+    padding: 0 18px !important;
+    font-size: 14px;
+  }
+
+  .selection-toolbar .ant-btn-lg .anticon {
+    font-size: 17px;
+  }
+
+  .selection-count {
+    height: 40px !important;
+    padding: 0 14px;
+    font-size: 14px;
+  }
+
+  .zip-toggle {
+    height: 40px !important;
+    padding: 0 12px !important;
+    gap: 8px;
+  }
+
+  .zip-icon {
+    font-size: 16px;
+  }
+
+  /* Content padding */
+  .ant-layout-content {
+    padding: 20px !important;
+  }
+
+  /* Header */
+  .ant-layout-header {
+    padding: 0 20px !important;
+  }
+}
+
+/* Desktop (992px - 1199px) */
+@media (min-width: 992px) and (max-width: 1199px) {
+  .btn-text-mobile {
+    display: inline !important;
+  }
+
+  .selection-toolbar {
+    padding: 16px 20px;
+    gap: 14px;
+  }
+
+  .selection-toolbar .ant-btn-lg {
+    min-width: 140px !important;
+    width: auto !important;
+    height: 40px !important;
+    line-height: 38px !important;
+    padding: 0 20px !important;
+    font-size: 14px;
+  }
+
+  .selection-toolbar .ant-btn-lg .anticon {
+    font-size: 18px;
+  }
+
+  .selection-count {
+    height: 40px !important;
+    padding: 0 16px;
+    font-size: 14px;
+  }
+
+  .zip-toggle {
+    height: 40px !important;
+    padding: 0 12px !important;
+    gap: 8px;
+  }
+
+  .download-selected-btn {
+    min-width: 160px !important;
+  }
+}
+
+/* Large screens (>= 1200px) - wider buttons for better visual balance */
+@media (min-width: 1200px) {
+  .btn-text-mobile {
+    display: inline !important;
+  }
+
+  .selection-toolbar {
+    padding: 16px 24px;
+    gap: 16px;
+  }
+
+  .selection-toolbar .ant-btn-lg {
+    min-width: 150px !important;
+    width: auto !important;
+    height: 40px !important;
+    line-height: 38px !important;
+    padding: 0 24px !important;
+    font-size: 15px;
+  }
+
+  .selection-toolbar .ant-btn-lg .anticon {
+    font-size: 18px;
+  }
+
+  .selection-count {
+    height: 40px !important;
+    padding: 0 18px;
+    font-size: 15px;
+  }
+
+  .zip-toggle {
+    height: 40px !important;
+    padding: 0 14px !important;
+    gap: 10px;
+  }
+
+  .download-selected-btn {
+    min-width: 180px !important;
+  }
+
+  /* Content padding */
+  .ant-layout-content {
+    padding: 24px !important;
+  }
+
+  /* Header */
+  .ant-layout-header {
+    padding: 0 24px !important;
+  }
+}
+
+/* Image preview */
+.ant-image-preview-img {
+  max-width: 90vw !important;
+  max-height: 90vh !important;
+}
+
+/* Video preview modal */
+.ant-modal-content {
+  padding: 0 !important;
+  overflow: hidden;
+}
+
+.ant-modal-body {
+  padding: 0 !important;
+}
+
+.ant-modal-close {
+  top: 16px;
+  right: 16px;
+  color: white;
+  background: rgba(0, 0, 0, 0.5);
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ant-modal-close:hover {
+  background: rgba(0, 0, 0, 0.7);
+}
+
+/* Media Preview Modal Styles */
+.media-preview-modal .ant-modal-content {
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+
+.media-preview-modal .ant-modal-body {
+  padding: 0 !important;
+}
+
+.media-preview-modal .ant-modal-close {
+  background: rgba(0, 0, 0, 0.6);
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  top: 10px;
+  right: 10px;
+  color: white;
+  backdrop-filter: blur(4px);
+}
+
+.media-preview-modal .ant-modal-close:hover {
+  background: rgba(0, 0, 0, 0.8);
+}
+
+/* Dark backdrop */
+.media-preview-modal .ant-modal-mask {
+  background-color: rgba(0, 0, 0, 0.85) !important;
+  backdrop-filter: blur(8px);
+}
+
+/* Media content wrapper */
+.media-preview-content {
+  padding: 20px;
+}
+
+.media-preview-content img,
+.media-preview-content video {
+  border-radius: 8px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+  max-width: 100%;
+  max-height: 80vh;
+  object-fit: contain;
+}
+
+/* Media Preview Modal Navigation */
+.media-preview-modal .media-nav-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 1000;
+  width: 56px;
+  height: 56px;
+  font-size: 24px;
+  background: rgba(0, 0, 0, 0.6);
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  backdrop-filter: blur(4px);
+  transition: all 0.3s ease;
+}
+
+.media-preview-modal .media-nav-btn:hover {
+  background: rgba(0, 0, 0, 0.8);
+  border-color: rgba(255, 255, 255, 0.6);
+  transform: translateY(-50%) scale(1.1);
+}
+
+.media-preview-modal .media-nav-prev {
+  left: 20px;
+}
+
+.media-preview-modal .media-nav-next {
+  right: 20px;
+}
+
+.media-counter {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0, 0, 0, 0.7);
+  color: white;
+  padding: 8px 16px;
+  border-radius: 20px;
+  font-size: 16px;
+  font-weight: 500;
+  backdrop-filter: blur(4px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  z-index: 1000;
+}
+
+/* Mobile adjustments for preview */
+@media (max-width: 768px) {
+  .media-preview-content {
+    padding: 10px;
+  }
+
+  .media-preview-content img,
+  .media-preview-content video {
+    max-height: 70vh;
+    border-radius: 4px;
+  }
+
+  .media-preview-modal .media-nav-btn {
+    width: 44px;
+    height: 44px;
+    font-size: 18px;
+  }
+
+  .media-preview-modal .media-nav-prev {
+    left: 10px;
+  }
+
+  .media-preview-modal .media-nav-next {
+    right: 10px;
+  }
+
+  .media-counter {
+    bottom: 10px;
+    font-size: 14px;
+    padding: 6px 12px;
+  }
+
+  .media-preview-modal .ant-modal-close {
+    width: 36px;
+    height: 36px;
+    top: 8px;
+    right: 8px;
+  }
+}
+
+/* Responsive text visibility (defaults) */
+.btn-text-mobile {
+  display: inline;
+}
+
+.btn-text-desktop {
+  display: inline;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f1f1;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #888;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #555;
+}
+
+/* Dark Mode Styles */
+body.dark-mode {
+  background-color: #141414;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+/* Ant Design Layout dark mode overrides */
+body.dark-mode .ant-layout {
+  background: #141414;
+}
+
+body.dark-mode .ant-layout-header {
+  background: #1f1f1f;
+  border-bottom: 1px solid #303030;
+}
+
+body.dark-mode .ant-layout-content {
+  background: #141414;
+}
+
+body.dark-mode .media-card-wrapper {
+  background-color: #1f1f1f;
+}
+
+body.dark-mode ::-webkit-scrollbar-track {
+  background: #1f1f1f;
+}
+
+body.dark-mode ::-webkit-scrollbar-thumb {
+  background: #434343;
+}
+
+body.dark-mode ::-webkit-scrollbar-thumb:hover {
+  background: #595959;
+}
+
+/* Dark mode for video preview modal */
+body.dark-mode .ant-modal-content {
+  background-color: #000 !important;
+}
+
+body.dark-mode .ant-modal-close {
+  color: white;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+body.dark-mode .ant-modal-close:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+/* Dark mode for mobile actions */
+body.dark-mode .media-card-mobile-actions {
+  border-top: 1px solid #303030;
+  background: #1f1f1f;
+}
+
+/* Dark mode for selection toolbar */
+body.dark-mode .selection-toolbar {
+  background: #1f1f1f;
+  border-bottom: 1px solid #303030;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+body.dark-mode .selection-count {
+  background: #111b26;
+  border-color: #15395b;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+body.dark-mode .clear-selection-btn {
+  border-color: #ff7875;
+  color: #ff7875;
+}
+
+body.dark-mode .clear-selection-btn:hover {
+  background: #ff4d4f;
+  color: white;
+  border-color: #ff4d4f;
+}
+
+/* Dark mode for ZIP toggle */
+body.dark-mode .zip-toggle {
+  background: #141414;
+  border-color: #434343;
+}
+
+body.dark-mode .zip-icon {
+  color: #177ddc;
+}
+
+/* Dark mode for selected cards */
+body.dark-mode .ant-card.media-card-selected {
+  box-shadow:
+    0 0 0 3px #177ddc,
+    0 4px 12px rgba(23, 125, 220, 0.5) !important;
+}
+
+body.dark-mode .ant-card.media-card-selected .media-card-wrapper::after {
+  color: #177ddc;
+  opacity: 0.2;
+}
+
+/* Dark mode for loading overlay */
+body.dark-mode .media-loading-overlay {
+  background: rgba(20, 20, 20, 0.9);
+}
+
+/* Footer Styles */
+.app-footer {
+  margin-top: auto;
+  padding: 24px 50px;
+  background: #fafafa;
+  border-top: 1px solid #f0f0f0;
+}
+
+.footer-content {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  max-width: 1400px;
+  margin: 0 auto;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.footer-left {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.footer-right {
+  display: flex;
+  align-items: center;
+}
+
+/* Footer Dark Mode */
+body.dark-mode .app-footer {
+  background: #1f1f1f;
+  border-top: 1px solid #303030;
+}
+
+/* Footer Mobile (<= 575px) */
+@media (max-width: 575px) {
+  .app-footer {
+    padding: 16px 12px;
+  }
+
+  .footer-content {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 10px;
+  }
+
+  .footer-left {
+    align-items: center;
+    gap: 6px;
+  }
+
+  .footer-left .ant-typography {
+    font-size: 13px;
+  }
+
+  .footer-right {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .footer-right .ant-typography {
+    font-size: 11px;
+  }
+}
+
+/* Footer Tablet (576px - 768px) */
+@media (min-width: 576px) and (max-width: 768px) {
+  .app-footer {
+    padding: 18px 16px;
+  }
+
+  .footer-content {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 12px;
+  }
+
+  .footer-left {
+    align-items: center;
+  }
+
+  .footer-right {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+/* Footer Desktop (> 768px) */
+@media (min-width: 769px) {
+  .app-footer {
+    padding: 20px 24px;
+  }
+
+  .footer-content {
+    flex-direction: row;
+    justify-content: space-between;
+  }
+}
+
