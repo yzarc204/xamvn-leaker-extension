@@ -1,13 +1,17 @@
 import { useState, useEffect } from "react";
 import ReactDOM from "react-dom/client";
-import { ConfigProvider, theme, Button, Switch, message } from "antd";
-import { ThunderboltOutlined } from "@ant-design/icons";
+import { Button } from "../components/Button";
 import "./popup.css";
+
+// Icon
+const ThunderboltIcon = () => (
+  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+  </svg>
+);
 
 function PopupApp() {
   const [isDarkMode, setIsDarkMode] = useState(false);
-  const [currentDomain, setCurrentDomain] = useState("");
-  const [isEnabled, setIsEnabled] = useState(false);
 
   useEffect(() => {
     const darkModeQuery = window.matchMedia("(prefers-color-scheme: dark)");
@@ -19,70 +23,12 @@ function PopupApp() {
 
     darkModeQuery.addEventListener("change", handleThemeChange);
 
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      if (tabs[0]) {
-        try {
-          const url = new URL(tabs[0].url);
-          const domain = url.hostname;
-          setCurrentDomain(domain);
-
-          chrome.storage.local.get(["enabledDomains"], (result) => {
-            let domains = result.enabledDomains || [];
-
-            // Check if domain contains "xam" or "xamvn" (auto-enable)
-            const shouldAutoEnable =
-              domain.includes("xam") || domain.includes("xamvn");
-
-            if (shouldAutoEnable && !domains.includes(domain)) {
-              // Auto-enable domain if it contains keywords
-              domains = [...domains, domain];
-              chrome.storage.local.set({ enabledDomains: domains }, () => {
-                setIsEnabled(true);
-              });
-            } else {
-              setIsEnabled(domains.includes(domain));
-            }
-          });
-        } catch (error) {
-          console.error("Invalid URL:", error);
-        }
-      }
-    });
-
     return () => {
       darkModeQuery.removeEventListener("change", handleThemeChange);
     };
   }, []);
 
-  const toggleExtension = (checked) => {
-    if (!currentDomain) {
-      message.warning("Không thể xác định domain");
-      return;
-    }
-
-    chrome.storage.local.get(["enabledDomains"], (result) => {
-      let domains = result.enabledDomains || [];
-
-      if (checked) {
-        if (!domains.includes(currentDomain)) {
-          domains = [...domains, currentDomain];
-        }
-      } else {
-        domains = domains.filter((d) => d !== currentDomain);
-      }
-
-      chrome.storage.local.set({ enabledDomains: domains }, () => {
-        setIsEnabled(checked);
-      });
-    });
-  };
-
   const extractMedia = () => {
-    if (!isEnabled) {
-      message.warning("Vui lòng bật extension trước");
-      return;
-    }
-
     chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
       if (tabs[0]) {
         chrome.tabs.sendMessage(tabs[0].id, { action: "extractMedia" });
@@ -92,49 +38,22 @@ function PopupApp() {
   };
 
   return (
-    <ConfigProvider
-      theme={{
-        algorithm: isDarkMode ? theme.darkAlgorithm : theme.defaultAlgorithm,
-        token: {
-          colorPrimary: "#667eea",
-        },
-      }}
-    >
-      <div className={`popup-wrapper ${isDarkMode ? "dark" : "light"}`}>
-        <div className="popup-content">
-          {/* Toggle Switch */}
-          <div className="switch-container">
-            <Switch
-              checked={isEnabled}
-              onChange={toggleExtension}
-              disabled={!currentDomain}
-              size="large"
-            />
-          </div>
-
-          {/* Domain Name */}
-          <div className="domain-name">{currentDomain || "..."}</div>
-
-          {/* Status Text */}
-          <div className="status-text">
-            {isEnabled ? "Extension đã bật" : "Extension đã tắt"}
-          </div>
-
-          {/* Extract Button - Only show when enabled */}
-          {isEnabled && (
-            <Button
-              type="primary"
-              icon={<ThunderboltOutlined />}
-              onClick={extractMedia}
-              className="extract-button"
-              size="large"
-            >
-              Trích xuất
-            </Button>
-          )}
+    <div className={`popup-wrapper ${isDarkMode ? "dark" : "light"}`}>
+      <div className="popup-content">
+        <div className="popup-title">XAMVN LEAKER</div>
+        <div className="popup-description">
+          Extension tự động hoạt động trên các diễn đàn Xenforo
         </div>
+        <Button
+          type="primary"
+          icon={<ThunderboltIcon />}
+          onClick={extractMedia}
+          className="extract-button w-full h-11 text-base font-semibold bg-white text-[#667eea] border-none shadow-lg hover:bg-gray-50 hover:-translate-y-0.5 active:translate-y-0"
+        >
+          Trích xuất media
+        </Button>
       </div>
-    </ConfigProvider>
+    </div>
   );
 }
 

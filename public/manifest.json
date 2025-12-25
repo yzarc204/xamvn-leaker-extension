@@ -14,7 +14,7 @@
   "host_permissions": ["<all_urls>"],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "XAMVN LEAKER - Cài đặt Domain"
+    "default_title": "XAMVN LEAKER - Trích xuất Media"
   },
   "background": {
     "service_worker": "background.js"

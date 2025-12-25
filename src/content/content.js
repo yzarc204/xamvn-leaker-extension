@@ -5,43 +5,27 @@ console.log("Xenforo Media Extractor content script loaded");
 let extractionAbortController = null;
 let isExtracting = false;
 
-// Check if current domain is allowed to run extension
-async function isCurrentDomainEnabled() {
-  return new Promise((resolve) => {
-    chrome.storage.local.get(["enabledDomains"], (result) => {
-      let enabledDomains = result.enabledDomains || [];
-      const currentDomain = window.location.hostname;
-
-      // Auto-enable domains containing "xam" or "xamvn"
-      const shouldAutoEnable =
-        currentDomain.includes("xam") || currentDomain.includes("xamvn");
-
-      if (shouldAutoEnable && !enabledDomains.includes(currentDomain)) {
-        // Auto-add to enabled domains
-        enabledDomains = [...enabledDomains, currentDomain];
-        chrome.storage.local.set({ enabledDomains: enabledDomains });
-        resolve(true);
-      } else {
-        resolve(enabledDomains.includes(currentDomain));
-      }
-    });
-  });
+// Check if current page is a Xenforo forum
+function isXenforoForum() {
+  // Check for common Xenforo indicators
+  return (
+    document.querySelector("html.has-no-js, html.has-js") !== null ||
+    document.querySelector('meta[name="generator"][content*="XenForo"]') !==
+      null ||
+    document.querySelector("[data-xf-init]") !== null ||
+    document.querySelector(".p-body") !== null
+  );
 }
 
 // Create floating button on Xenforo pages
-async function createFloatingButton() {
+function createFloatingButton() {
   // Check if button already exists
   if (document.getElementById("xenforo-media-extractor-fab")) {
     return;
   }
 
-  // Check if current domain is enabled
-  const isDomainEnabled = await isCurrentDomainEnabled();
-  if (!isDomainEnabled) {
-    console.log(
-      "XAMVN LEAKER: Extension is not enabled for this domain:",
-      window.location.hostname
-    );
+  // Only create button if it's a Xenforo forum
+  if (!isXenforoForum()) {
     return;
   }
 
@@ -238,21 +222,16 @@ async function createFloatingButton() {
 }
 
 // Initialize floating button on Xenforo pages
-async function initializeExtension() {
-  const isDomainEnabled = await isCurrentDomainEnabled();
-
-  if (!isDomainEnabled) {
-    console.log(
-      "XAMVN LEAKER: Extension is disabled for this domain. Please enable it in the extension popup."
-    );
-    return;
-  }
-
-  if (isXenforoForum()) {
-    // Wait for DOM to be ready
-    if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", createFloatingButton);
-    } else {
+function initializeExtension() {
+  // Wait for DOM to be ready
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => {
+      if (isXenforoForum()) {
+        createFloatingButton();
+      }
+    });
+  } else {
+    if (isXenforoForum()) {
       createFloatingButton();
     }
   }
@@ -261,37 +240,20 @@ async function initializeExtension() {
 // Initialize extension
 initializeExtension();
 
-// Listen for domain settings changes
-chrome.storage.onChanged.addListener((changes, namespace) => {
-  if (namespace === "local") {
-    if (changes.enabledDomains) {
-      // Re-check if extension should be enabled/disabled
-      isCurrentDomainEnabled().then((isEnabled) => {
-        const fab = document.getElementById("xenforo-media-extractor-fab");
-
-        if (isEnabled && !fab && isXenforoForum()) {
-          // Domain was just enabled, create button
-          createFloatingButton();
-        } else if (!isEnabled && fab) {
-          // Domain was just disabled, remove button
-          fab.remove();
-        }
-      });
-    }
+// Listen for navigation changes (SPA support)
+let lastUrl = location.href;
+new MutationObserver(() => {
+  const url = location.href;
+  if (url !== lastUrl) {
+    lastUrl = url;
+    // Re-check if it's a Xenforo forum and create button if needed
+    setTimeout(() => {
+      if (isXenforoForum() && !document.getElementById("xenforo-media-extractor-fab")) {
+        createFloatingButton();
+      }
+    }, 500);
   }
-});
-
-// Check if current page is a Xenforo forum
-function isXenforoForum() {
-  // Check for common Xenforo indicators
-  return (
-    document.querySelector("html.has-no-js, html.has-js") !== null ||
-    document.querySelector('meta[name="generator"][content*="XenForo"]') !==
-      null ||
-    document.querySelector("[data-xf-init]") !== null ||
-    document.querySelector(".p-body") !== null
-  );
-}
+}).observe(document, { subtree: true, childList: true });
 
 // Check if image should be filtered out
 function shouldFilterImage(img, src) {
@@ -887,10 +849,70 @@ function updateLoadingIndicator(message, current = null, total = null) {
 // Listen for messages from background script
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (request.action === "extractMedia") {
-    // Check if domain is enabled before extracting
-    isCurrentDomainEnabled().then((isEnabled) => {
-      if (!isEnabled) {
-        // Show error notification
+    // Check if it's a Xenforo forum
+    if (!isXenforoForum()) {
+      const errorDiv = document.createElement("div");
+      errorDiv.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        background: #ff4d4f;
+        color: white;
+        padding: 15px 20px;
+        border-radius: 4px;
+        z-index: 999999;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      `;
+      errorDiv.textContent = "Trang này không phải là diễn đàn Xenforo";
+      document.body.appendChild(errorDiv);
+      setTimeout(() => errorDiv.remove(), 3000);
+      sendResponse({ received: true });
+      return true;
+    }
+
+    // Show initial loading indicator
+    const loadingDiv = updateLoadingIndicator("Đang phát hiện số trang...");
+
+    // Extract media with progress updates
+    extractAllMedia((current, total) => {
+      updateLoadingIndicator("Đang trích xuất media...", current, total);
+    }).then((result) => {
+      // Remove loading indicator
+      loadingDiv.remove();
+
+      if (result.success) {
+        // Show success notification
+        const successDiv = document.createElement("div");
+        successDiv.style.cssText = `
+          position: fixed;
+          top: 20px;
+          right: 20px;
+          background: #52c41a;
+          color: white;
+          padding: 15px 20px;
+          border-radius: 4px;
+          z-index: 999999;
+          box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+          font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        `;
+        successDiv.innerHTML = `
+          ✓ Đã trích xuất ${
+            result.media.images.length + result.media.videos.length
+          } media<br>
+          <small>Từ ${result.totalPages} trang</small>
+        `;
+        document.body.appendChild(successDiv);
+        setTimeout(() => successDiv.remove(), 2000);
+
+        // Send to background script to open viewer
+        chrome.runtime.sendMessage({
+          action: "openViewer",
+          media: result.media,
+          sourceUrl: window.location.href,
+        });
+      } else {
+        // Show error
         const errorDiv = document.createElement("div");
         errorDiv.style.cssText = `
           position: fixed;
@@ -904,73 +926,10 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
           box-shadow: 0 2px 8px rgba(0,0,0,0.15);
           font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
         `;
-        errorDiv.innerHTML =
-          "⚠️ Extension chưa được kích hoạt cho domain này.<br><small>Vui lòng bật trong popup extension.</small>";
+        errorDiv.textContent = result.error || "Lỗi khi trích xuất media";
         document.body.appendChild(errorDiv);
         setTimeout(() => errorDiv.remove(), 3000);
-        return;
       }
-
-      // Show initial loading indicator
-      const loadingDiv = updateLoadingIndicator("Đang phát hiện số trang...");
-
-      // Extract media with progress updates
-      extractAllMedia((current, total) => {
-        updateLoadingIndicator("Đang trích xuất media...", current, total);
-      }).then((result) => {
-        // Remove loading indicator
-        loadingDiv.remove();
-
-        if (result.success) {
-          // Show success notification
-          const successDiv = document.createElement("div");
-          successDiv.style.cssText = `
-          position: fixed;
-          top: 20px;
-          right: 20px;
-          background: #52c41a;
-          color: white;
-          padding: 15px 20px;
-          border-radius: 4px;
-          z-index: 999999;
-          box-shadow: 0 2px 8px rgba(0,0,0,0.15);
-          font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-        `;
-          successDiv.innerHTML = `
-          ✓ Đã trích xuất ${
-            result.media.images.length + result.media.videos.length
-          } media<br>
-          <small>Từ ${result.totalPages} trang</small>
-        `;
-          document.body.appendChild(successDiv);
-          setTimeout(() => successDiv.remove(), 2000);
-
-          // Send to background script to open viewer
-          chrome.runtime.sendMessage({
-            action: "openViewer",
-            media: result.media,
-            sourceUrl: window.location.href,
-          });
-        } else {
-          // Show error
-          const errorDiv = document.createElement("div");
-          errorDiv.style.cssText = `
-          position: fixed;
-          top: 20px;
-          right: 20px;
-          background: #ff4d4f;
-          color: white;
-          padding: 15px 20px;
-          border-radius: 4px;
-          z-index: 999999;
-          box-shadow: 0 2px 8px rgba(0,0,0,0.15);
-          font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-        `;
-          errorDiv.textContent = result.error || "Lỗi khi trích xuất media";
-          document.body.appendChild(errorDiv);
-          setTimeout(() => errorDiv.remove(), 3000);
-        }
-      });
     });
 
     sendResponse({ received: true });
